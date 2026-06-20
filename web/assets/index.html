@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LINE Talk Analyzer</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">💬</span>
+    <div>
+      <h1>LINE Talk Analyzer</h1>
+      <p class="sub">トーク履歴を読み込んで、検索・分析・思い出を。<b>データはこの端末から出ません。</b></p>
+    </div>
+  </div>
+  <div id="convBadge" class="conv-badge hidden"></div>
+</header>
+
+<main>
+  <!-- Upload / empty state -->
+  <section id="dropzone" class="dropzone">
+    <div class="dz-inner">
+      <div class="dz-icon">📂</div>
+      <p class="dz-title">LINEの <code>.txt</code> をドラッグ&ドロップ</p>
+      <p class="dz-hint">またはクリックしてファイルを選択<br>
+        <small>LINEアプリ → トーク → 設定 → トーク履歴を送信 → 出力した .txt</small></p>
+      <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
+    </div>
+    <p id="uploadMsg" class="upload-msg"></p>
+  </section>
+
+  <div id="dashboard" class="hidden">
+    <!-- Search -->
+    <section class="card search-card">
+      <div class="search-row">
+        <input type="search" id="searchInput" placeholder="トークを全文検索（日本語OK・例: ありがとう）">
+      </div>
+      <div id="searchResults" class="search-results"></div>
+    </section>
+
+    <!-- Summary KPIs -->
+    <section class="grid kpis" id="kpis"></section>
+
+    <!-- Sender shares -->
+    <section class="card">
+      <h2>送信者の割合</h2>
+      <div id="shareBars" class="share-bars"></div>
+    </section>
+
+    <div class="grid two">
+      <!-- Heatmap -->
+      <section class="card">
+        <h2>いつ話してる？<span class="muted" id="peakLabel"></span></h2>
+        <div id="heatmap" class="heatmap"></div>
+        <div class="heat-legend"><span>少</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>多</span></div>
+      </section>
+
+      <!-- Dynamics -->
+      <section class="card">
+        <h2>関係性</h2>
+        <div id="dynamics" class="dynamics"></div>
+      </section>
+    </div>
+
+    <!-- Timeline -->
+    <section class="card">
+      <h2>月別のメッセージ数</h2>
+      <div id="timeline" class="timeline"></div>
+    </section>
+
+    <div class="grid two">
+      <!-- Highlights -->
+      <section class="card">
+        <h2>ハイライト</h2>
+        <div id="highlights" class="highlights"></div>
+      </section>
+      <!-- Emoji + phrases -->
+      <section class="card">
+        <h2>よく使う絵文字 / 口ぐせ</h2>
+        <div id="emoji" class="chips"></div>
+        <div id="phrases" class="phrase-list"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">linelens · ローカル完結・API不要 · <span id="footStat"></span></footer>
+
+<script src="app.js"></script>
+</body>
+</html>
