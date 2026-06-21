@@ -15,8 +15,31 @@
       <p class="sub">トーク履歴を読み込んで、検索・分析・思い出を。<b>データはこの端末から出ません。</b></p>
     </div>
   </div>
-  <div id="convBadge" class="conv-badge hidden"></div>
+  <div class="topbar-right">
+    <div id="convBadge" class="conv-badge hidden"></div>
+    <button id="importBtn" class="import-btn hidden">📂 .txtを読み込む</button>
+  </div>
 </header>
+
+<!-- full-screen drop overlay (appears while dragging a file anywhere) -->
+<div id="dropOverlay" class="drop-overlay">
+  <div class="drop-overlay-box">
+    <div class="dz-icon">📂</div>
+    <p class="dz-title">ここに離してアップロード</p>
+  </div>
+</div>
+
+<!-- loading overlay (shown while parsing/importing) -->
+<div id="loading" class="loading">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <p id="loadingMsg" class="loading-msg">読み込み中…</p>
+    <p class="loading-sub">トークを解析して索引を作成しています</p>
+  </div>
+</div>
+
+<!-- toast (visible feedback regardless of which screen is shown) -->
+<div id="toast" class="toast"></div>
 
 <main>
   <!-- Upload / empty state -->

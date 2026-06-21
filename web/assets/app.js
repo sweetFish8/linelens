@@ -25,19 +25,59 @@ const dz = $("#dropzone"),
   uploadMsg = $("#uploadMsg");
 
 dz.addEventListener("click", () => fileInput.click());
-fileInput.addEventListener("change", () => fileInput.files[0] && upload(fileInput.files[0]));
-["dragover", "dragenter"].forEach((e) =>
-  dz.addEventListener(e, (ev) => { ev.preventDefault(); dz.classList.add("drag"); }));
-["dragleave", "drop"].forEach((e) =>
-  dz.addEventListener(e, (ev) => { ev.preventDefault(); dz.classList.remove("drag"); }));
-dz.addEventListener("drop", (ev) => {
+fileInput.addEventListener("change", () => {
+  if (fileInput.files[0]) upload(fileInput.files[0]);
+  fileInput.value = ""; // allow re-selecting the same file
+});
+
+// persistent "import / replace" button in the top bar
+$("#importBtn").addEventListener("click", () => fileInput.click());
+
+// full-screen drag-and-drop: works anywhere on the page, even once a chat is loaded
+const overlay = $("#dropOverlay");
+let dragDepth = 0;
+window.addEventListener("dragenter", (ev) => {
+  if (![...(ev.dataTransfer?.types || [])].includes("Files")) return;
+  dragDepth++;
+  overlay.classList.add("show");
+});
+window.addEventListener("dragover", (ev) => ev.preventDefault());
+window.addEventListener("dragleave", () => {
+  if (--dragDepth <= 0) { dragDepth = 0; overlay.classList.remove("show"); }
+});
+window.addEventListener("drop", (ev) => {
+  ev.preventDefault();
+  dragDepth = 0;
+  overlay.classList.remove("show");
   const f = ev.dataTransfer.files[0];
   if (f) upload(f);
 });
 
+const loadingEl = $("#loading");
+function showLoading(msg) {
+  $("#loadingMsg").textContent = msg || "読み込み中…";
+  loadingEl.classList.add("show");
+}
+function hideLoading() { loadingEl.classList.remove("show"); }
+
+let toastTimer = null;
+function toast(msg, kind) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.className = "toast show " + (kind || "ok");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
+}
+
 async function upload(file) {
+  if (!/\.txt$/i.test(file.name)) {
+    toast("⚠️ LINEの .txt ファイルを選んでください", "err");
+    return;
+  }
+  // mirror the message in the empty-state too (in case the dashboard isn't shown yet)
   uploadMsg.className = "upload-msg";
   uploadMsg.textContent = "読み込み中…";
+  showLoading(`「${file.name}」を解析中…`);
   const fd = new FormData();
   fd.append("file", file);
   try {
@@ -45,14 +85,20 @@ async function upload(file) {
     if (res.error) {
       uploadMsg.className = "upload-msg err";
       uploadMsg.textContent = "⚠️ " + res.error;
+      toast("⚠️ " + res.error, "err");
       return;
     }
+    await loadAll();
+    const where = res.conversation ? `「${res.conversation}」` : "";
+    toast(`✓ ${where} ${res.imported.toLocaleString()} 件を読み込みました`, "ok");
     uploadMsg.className = "upload-msg ok";
     uploadMsg.textContent = `✓ ${res.imported.toLocaleString()} 件を読み込みました`;
-    await loadAll();
   } catch (e) {
     uploadMsg.className = "upload-msg err";
     uploadMsg.textContent = "⚠️ アップロードに失敗しました";
+    toast("⚠️ アップロードに失敗しました", "err");
+  } finally {
+    hideLoading();
   }
 }
 
@@ -68,6 +114,7 @@ async function loadAll() {
   const badge = $("#convBadge");
   badge.textContent = sum.conversation || "トーク";
   badge.classList.remove("hidden");
+  $("#importBtn").classList.remove("hidden");
 
   renderKPIs(sum, dyn);
   renderShares(sum);
@@ -123,8 +170,10 @@ function renderDynamics(sum, dyn) {
   const rowsFrom = (obj, fmt) =>
     names.map((n) => `<div class="dyn-row"><span class="who">${esc(n)}</span><span class="val">${fmt(obj[n] || 0)}</span></div>`).join("");
 
+  // LINE timestamps are minute-resolution, so same-minute replies read as 0s.
+  const fmtReply = (secs) => (secs === 0 ? "1分未満" : fmtDur(secs));
   $("#dynamics").innerHTML =
-    block("返信の速さ（中央値）", rowsFrom(dyn.reply_median_secs, fmtDur)) +
+    block("返信の速さ（中央値）", rowsFrom(dyn.reply_median_secs, fmtReply)) +
     block(`会話の口火を切る回数（${dyn.session_gap_hours}h以上空いたら新しい会話）`, rowsFrom(dyn.starts, (v) => v + "回")) +
     block("会話を締めくくる回数", rowsFrom(dyn.ends, (v) => v + "回"));
 }

@@ -58,8 +58,10 @@ var (
 	// "2025/12/24(水)" / "2025.12.24 水曜日" / "2025/12/24".
 	reDate = regexp.MustCompile(`^(\d{4})[/.](\d{1,2})[/.](\d{1,2})(?:[(\s].*)?$`)
 
-	// A message line begins with a time and a tab: "21:05\t..." .
-	reTimePrefix = regexp.MustCompile(`^(\d{1,2}):(\d{2})\t`)
+	// A message line begins with a time then a separator. LINE has two export
+	// dialects: tab-separated (iOS: "21:05\tname\tbody") and space-separated
+	// (Android: "21:05 name body"). Accept either as the field separator.
+	reTimePrefix = regexp.MustCompile(`^(\d{1,2}):(\d{2})[\t ]`)
 
 	reURL      = regexp.MustCompile(`https?://`)
 	reCallDur  = regexp.MustCompile(`通話時間\s*(?:(\d+):)?(\d+):(\d+)`)
@@ -99,6 +101,9 @@ func Parse(r io.Reader, loc *time.Location) (*Result, error) {
 				continue
 			}
 		}
+		if strings.TrimSpace(line) == "" {
+			continue // blank separators between date sections aren't continuations
+		}
 		if strings.HasPrefix(line, "保存日時") {
 			continue
 		}
@@ -132,47 +137,68 @@ func newMessage(line string, t []string, date time.Time, loc *time.Location) *Me
 	mi, _ := strconv.Atoi(t[2])
 	ts := time.Date(date.Year(), date.Month(), date.Day(), h, mi, 0, 0, loc)
 
-	rest := line[len(t[0]):] // everything after "HH:MM\t"
+	rest := line[len(t[0]):] // everything after "HH:MM" + one separator
 	m := &Message{Time: ts}
-	if i := strings.IndexByte(rest, '\t'); i >= 0 {
+	// Tab dialect: sender and body are tab-delimited. Space dialect: the sender
+	// is the first space-delimited token (display names rarely contain spaces).
+	sep := byte('\t')
+	if !strings.ContainsRune(rest, '\t') {
+		sep = ' '
+	}
+	if i := strings.IndexByte(rest, sep); i >= 0 {
 		m.Sender = rest[:i]
 		m.Body = rest[i+1:]
 	} else {
-		// No second tab → a senderless system notice.
+		// No separator → a senderless system notice (join/leave/取消 etc.).
 		m.Body = rest
 		m.Kind = KindSystem
 	}
 	return m
 }
 
-// finalize classifies the message kind and derived fields from its body.
+// finalize classifies the message kind and derived fields. It handles both the
+// bracketed markers of the tab dialect ("[スタンプ]") and the bare words of the
+// space dialect ("スタンプ"), and recovers the sender from system events where
+// the name is glued to the text ("azukiがメッセージの送信を取り消しました").
 func finalize(m *Message) {
 	b := strings.TrimSpace(m.Body)
 	m.HasURL = reURL.MatchString(b)
-	if m.Kind == KindSystem {
-		return
+
+	// Senderless system lines: try to recover the actor from known suffixes.
+	if m.Sender == "" {
+		if s, ok := strings.CutSuffix(b, "がメッセージの送信を取り消しました"); ok {
+			m.Sender, m.Kind = s, KindUnsent
+			return
+		}
+		if s, ok := strings.CutSuffix(b, "が通話をキャンセルしました"); ok {
+			m.Sender, m.Kind = s, KindCanceledCall
+			return
+		}
+		return // remains KindSystem
 	}
+
+	hasPhone := strings.Contains(b, "☎")
 	switch {
-	case b == "[スタンプ]":
+	case b == "[スタンプ]" || b == "スタンプ":
 		m.Kind = KindSticker
-	case b == "[写真]" || b == "[画像]":
+	case b == "[写真]" || b == "[画像]" || b == "写真" || b == "画像":
 		m.Kind = KindPhoto
-	case b == "[動画]":
+	case b == "[動画]" || b == "動画":
 		m.Kind = KindVideo
-	case b == "[ファイル]":
+	case b == "[ファイル]" || b == "ファイル":
 		m.Kind = KindFile
-	case b == "[アルバム]":
+	case b == "[アルバム]" || b == "アルバム":
 		m.Kind = KindAlbum
-	case b == "[ボイスメッセージ]" || b == "[ボイスメモ]":
+	case b == "[ボイスメッセージ]" || b == "[ボイスメモ]" || b == "ボイスメッセージ":
 		m.Kind = KindVoice
-	case strings.Contains(b, "通話時間"):
+	case hasPhone && strings.Contains(b, "通話時間"):
 		m.Kind = KindCall
 		m.Duration = parseCallDuration(b)
-	case strings.Contains(b, "不在着信"):
+	case b == "不在着信" || (hasPhone && strings.Contains(b, "不在着信")):
 		m.Kind = KindMissedCall
-	case strings.Contains(b, "通話をキャンセル"):
+	case b == "通話をキャンセルしました" || (hasPhone && strings.Contains(b, "キャンセル")):
 		m.Kind = KindCanceledCall
-	case strings.Contains(b, "メッセージの送信を取り消しました"):
+	case b == "メッセージの送信を取り消しました":
 		m.Kind = KindUnsent
 	default:
 		m.Kind = KindText
