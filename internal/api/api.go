@@ -68,7 +68,7 @@ func (s *Server) handleImport(w http.ResponseWriter, r *http.Request) {
 	// Space-dialect exports have no header line, so fall back to the file name
 	// (e.g. "[LINE]azuki.txt" → "azuki") for the conversation label.
 	if res.Conversation == "" && header != nil {
-		res.Conversation = conversationFromFilename(header.Filename)
+		res.Conversation = ConversationFromFilename(header.Filename)
 	}
 	if len(res.Messages) == 0 {
 		writeErr(w, http.StatusBadRequest, "メッセージが見つかりませんでした。LINEの「トーク履歴を送信」で出力した .txt か確認してください")
@@ -119,9 +119,10 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"query": q, "hits": hits})
 }
 
-// conversationFromFilename derives a chat name from an export's file name,
-// e.g. "[LINE]azuki.txt" or "[LINE] azuki とのトーク.txt" → "azuki".
-func conversationFromFilename(name string) string {
+// ConversationFromFilename derives a chat name from an export's file name,
+// e.g. "[LINE]azuki.txt" or "[LINE] azuki とのトーク.txt" → "azuki". Used for the
+// space dialect, which has no header line, both on upload and on -import.
+func ConversationFromFilename(name string) string {
 	name = filepath.Base(name)
 	name = strings.TrimSuffix(name, filepath.Ext(name))
 	name = strings.TrimPrefix(name, "[LINE]")

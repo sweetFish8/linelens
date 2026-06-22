@@ -84,6 +84,9 @@ func importFile(st *store.Store, path string, loc *time.Location) error {
 	if err != nil {
 		return err
 	}
+	if res.Conversation == "" {
+		res.Conversation = api.ConversationFromFilename(path)
+	}
 	if err := st.Import(context.Background(), res); err != nil {
 		return err
 	}
