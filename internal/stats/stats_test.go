@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"linelens/internal/parse"
-	"linelens/internal/store"
+	"line-bunseki/internal/parse"
+	"line-bunseki/internal/store"
 )
 
 func db(t *testing.T) (*store.Store, *time.Location) {

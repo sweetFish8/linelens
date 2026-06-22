@@ -118,6 +118,7 @@ async function loadAll() {
 
   renderKPIs(sum, dyn);
   renderShares(sum);
+  renderMedia(sum);
   renderHeatmap(act);
   renderDynamics(sum, dyn);
   renderTimeline(act);
@@ -144,6 +145,29 @@ function renderShares(sum) {
     return `<div class="share-row"><div class="name" title="${esc(s.sender)}">${esc(s.sender)}</div>
       <div class="bar-track"><div class="bar-fill" style="width:${w}%">${(s.share * 100).toFixed(0)}%</div></div></div>`;
   }).join("");
+}
+
+function renderMedia(sum) {
+  const cols = [
+    { k: "stickers", label: "スタンプ", icon: "😀" },
+    { k: "photos", label: "写真", icon: "🖼️" },
+    { k: "videos", label: "動画", icon: "🎬" },
+    { k: "voices", label: "ボイス", icon: "🎤" },
+    { k: "files", label: "ファイル", icon: "📎" },
+    { k: "calls", label: "通話", icon: "📞" },
+  ];
+  // keep only columns that actually have data, so the panel stays tidy
+  const active = cols.filter((c) => sum.senders.some((s) => s[c.k] > 0));
+  const head =
+    `<div class="media-row media-head"><div class="media-name"></div>` +
+    active.map((c) => `<div class="media-cell" title="${c.label}">${c.icon}<span>${c.label}</span></div>`).join("") +
+    `<div class="media-cell">メディア率</div></div>`;
+  const rows = sum.senders.map((s) => {
+    const cells = active.map((c) => `<div class="media-cell"><b>${(s[c.k] || 0).toLocaleString()}</b></div>`).join("");
+    const ms = (s.media_share * 100).toFixed(1);
+    return `<div class="media-row"><div class="media-name" title="${esc(s.sender)}">${esc(s.sender)}</div>${cells}<div class="media-cell media-share">${ms}%</div></div>`;
+  }).join("");
+  $("#mediaPanel").innerHTML = head + rows;
 }
 
 function renderHeatmap(act) {

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"linelens/internal/parse"
+	"line-bunseki/internal/parse"
 )
 
 func loaded(t *testing.T) *Store {

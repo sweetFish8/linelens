@@ -1,10 +1,10 @@
 .PHONY: build run test vet clean
 
 build:
-	go build -o linelens ./cmd/server
+	go build -o line-bunseki ./cmd/server
 
 run: build
-	./linelens
+	./line-bunseki
 
 test:
 	go test ./...
@@ -13,4 +13,4 @@ vet:
 	go vet ./...
 
 clean:
-	rm -f linelens *.db *.db-wal *.db-shm
+	rm -f line-bunseki *.db *.db-wal *.db-shm

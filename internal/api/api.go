@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"linelens/internal/parse"
-	"linelens/internal/stats"
-	"linelens/internal/store"
+	"line-bunseki/internal/parse"
+	"line-bunseki/internal/stats"
+	"line-bunseki/internal/store"
 )
 
 // maxUpload caps the import body. Even very chatty multi-year exports are well

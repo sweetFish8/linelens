@@ -52,8 +52,15 @@ type SenderStat struct {
 	Chars    int     `json:"chars"`
 	Stickers int     `json:"stickers"`
 	Photos   int     `json:"photos"`
+	Videos   int     `json:"videos"`
+	Files    int     `json:"files"`
+	Voices   int     `json:"voices"`
+	Albums   int     `json:"albums"`
 	Calls    int     `json:"calls"`
 	CallSecs int     `json:"call_secs"`
+	// MediaShare is the fraction of this sender's messages that are non-text
+	// (sticker/photo/video/file/voice/album). 0..1.
+	MediaShare float64 `json:"media_share"`
 }
 
 type Summary struct {
@@ -100,6 +107,14 @@ func BuildSummary(ctx context.Context, db *sql.DB, loc *time.Location, conversat
 			st.Stickers++
 		case "photo":
 			st.Photos++
+		case "video":
+			st.Videos++
+		case "file":
+			st.Files++
+		case "voice":
+			st.Voices++
+		case "album":
+			st.Albums++
 		case "call":
 			st.Calls++
 		}
@@ -124,6 +139,10 @@ func BuildSummary(ctx context.Context, db *sql.DB, loc *time.Location, conversat
 	for _, name := range order {
 		st := bySender[name]
 		st.Share = float64(st.Messages) / float64(s.Total)
+		if st.Messages > 0 {
+			media := st.Stickers + st.Photos + st.Videos + st.Files + st.Voices + st.Albums
+			st.MediaShare = float64(media) / float64(st.Messages)
+		}
 		s.Senders = append(s.Senders, *st)
 	}
 	sort.Slice(s.Senders, func(i, j int) bool { return s.Senders[i].Messages > s.Senders[j].Messages })

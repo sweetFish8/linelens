@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LINE Talk Analyzer</title>
+<title>LINEトーク分析</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
   <div class="brand">
     <span class="logo">💬</span>
     <div>
-      <h1>LINE Talk Analyzer</h1>
+      <h1>LINEトーク分析</h1>
       <p class="sub">トーク履歴を読み込んで、検索・分析・思い出を。<b>データはこの端末から出ません。</b></p>
     </div>
   </div>
@@ -72,6 +72,13 @@
       <div id="shareBars" class="share-bars"></div>
     </section>
 
+    <!-- Sticker / media breakdown -->
+    <section class="card">
+      <h2>スタンプ・メディアの内訳<span class="muted">送信者別の件数 / メディア率</span></h2>
+      <div id="mediaPanel" class="media-panel"></div>
+      <p class="media-note">※ LINEの .txt は中身（どのスタンプ・画像か）を保存しないため、種別と件数のみ集計しています。</p>
+    </section>
+
     <div class="grid two">
       <!-- Heatmap -->
       <section class="card">
@@ -109,7 +116,7 @@
   </div>
 </main>
 
-<footer class="foot">linelens · ローカル完結・API不要 · <span id="footStat"></span></footer>
+<footer class="foot">LINEトーク分析 · ローカル完結・API不要 · <span id="footStat"></span></footer>
 
 <script src="app.js"></script>
 </body>

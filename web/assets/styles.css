@@ -78,6 +78,18 @@ main { max-width: 960px; margin: 0 auto; padding: 24px 20px 60px; }
   color: #fff; font-size: .72rem; font-weight: 700; min-width: 2px; transition: width .5s; }
 .share-row:nth-child(2) .bar-fill { background: #46b3ff; }
 
+/* media breakdown */
+.media-panel { display: flex; flex-direction: column; gap: 4px; min-width: 420px; }
+.media-row { display: flex; align-items: center; gap: 4px; }
+.media-head { color: var(--muted); font-size: .7rem; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.media-name { flex: 0 0 100px; font-weight: 600; font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media-cell { flex: 1 1 0; text-align: center; font-size: .82rem; padding: 5px 2px; }
+.media-cell span { display: block; font-size: .62rem; }
+.media-cell b { font-weight: 700; }
+.media-row:not(.media-head) { background: #f7f9fa; border-radius: 8px; }
+.media-share { color: var(--line-dark); font-weight: 800; }
+.media-note { color: var(--muted); font-size: .72rem; margin: 12px 0 0; }
+
 /* heatmap */
 .heatmap { display: grid; grid-template-columns: 28px repeat(24, 1fr); gap: 2px; }
 .heat-cell { aspect-ratio: 1; border-radius: 3px; background: #eef1f3; }

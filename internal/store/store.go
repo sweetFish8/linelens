@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"strings"
 
-	"linelens/internal/parse"
+	"line-bunseki/internal/parse"
 
 	_ "modernc.org/sqlite"
 )

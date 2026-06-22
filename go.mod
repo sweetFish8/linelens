@@ -1,4 +1,4 @@
-module linelens
+module line-bunseki
 
 go 1.26
 
